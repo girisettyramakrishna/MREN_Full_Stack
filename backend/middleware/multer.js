@@ -1,0 +1,47 @@
+// middleware/multer.js
+
+import multer from 'multer';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+// Get __dirname in ES modules
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Configure storage
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, path.join(__dirname, '../uploads'));
+  },
+  filename: (req, file, cb) => {
+    const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+    cb(null, `${file.fieldname}-${uniqueSuffix}${path.extname(file.originalname)}`);
+  }
+});
+
+// File filter (only images allowed)
+const fileFilter = (req, file, cb) => {
+  const allowedTypes = /jpeg|jpg|png|gif/;
+  const isValidMimetype = allowedTypes.test(file.mimetype);
+  const isValidExtension = allowedTypes.test(
+    path.extname(file.originalname).toLowerCase()
+  );
+
+  if (isValidMimetype && isValidExtension) {
+    cb(null, true);
+  } else {
+    cb(new Error('Only image files are allowed (JPEG, JPG, PNG, GIF)!'), false);
+  }
+};
+
+// Configure multer
+const upload = multer({
+  storage,
+  fileFilter,
+  limits: {
+    fileSize: 5 * 1024 * 1024 // 5MB
+  }
+});
+
+// Export default
+export default upload;

@@ -1,0 +1,323 @@
+openapi: 3.0.0
+info:
+  title: Job Portal API
+  version: 1.0.0
+  description: API documentation for Job Portal backend
+  contact:
+    name: API Support
+    email: support@jobportal.com
+  license:
+    name: MIT
+servers:
+  - url: http://localhost:8000
+    description: Development server
+  - url: https://api.jobportal.com
+    description: Production server
+
+tags:
+  - name: Authentication
+    description: User authentication operations
+  - name: Users
+    description: User management operations
+  - name: Jobs
+    description: Job management operations
+
+paths:
+  /api/auth/register:
+    post:
+      tags: [Authentication]
+      summary: Register a new user with avatar upload
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - avatar
+                - username
+                - email
+                - password
+              properties:
+                avatar:
+                  type: string
+                  format: binary
+                  description: User profile image
+                username:
+                  type: string
+                  example: john_doe
+                email:
+                  type: string
+                  format: email
+                  example: john@example.com
+                password:
+                  type: string
+                  format: password
+                  minLength: 8
+                  example: Str0ngP@ss
+      responses:
+        201:
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        400:
+          description: Invalid input
+        409:
+          description: User already exists
+
+  /api/auth/login:
+    post:
+      tags: [Authentication]
+      summary: Authenticate a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: john@example.com
+                password:
+                  type: string
+                  format: password
+                  example: Str0ngP@ss
+      responses:
+        200:
+          description: Authentication successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        401:
+          description: Unauthorized
+        404:
+          description: User not found
+
+  /api/auth/logout:
+    get:
+      tags: [Authentication]
+      summary: Logout current user
+      responses:
+        200:
+          description: Successfully logged out
+        401:
+          description: Unauthorized
+
+  /user/example:
+    get:
+      tags: [Users]
+      summary: Example endpoint
+      responses:
+        200:
+          description: Example response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: This is an example response
+
+  /job/createjob:
+    post:
+      tags: [Jobs]
+      summary: Create a new job posting
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobInput'
+      responses:
+        201:
+          description: Job created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        400:
+          description: Invalid input
+        401:
+          description: Unauthorized
+        403:
+          description: Forbidden (role restriction)
+
+  /job/alljobs:
+    get:
+      tags: [Jobs]
+      summary: Get all job postings
+      responses:
+        200:
+          description: List of all jobs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/JobResponse'
+
+  /job/job/{id}:
+    get:
+      tags: [Jobs]
+      summary: Get a specific job by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: 507f1f77bcf86cd799439011
+      responses:
+        200:
+          description: Job details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        404:
+          description: Job not found
+
+  /job/updatejob/{id}:
+    put:
+      tags: [Jobs]
+      summary: Update a job posting
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobInput'
+      responses:
+        200:
+          description: Job updated successfully
+        400:
+          description: Invalid input
+        401:
+          description: Unauthorized
+        403:
+          description: Forbidden
+        404:
+          description: Job not found
+
+  /job/deletejob/{id}:
+    delete:
+      tags: [Jobs]
+      summary: Delete a job posting
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: Job deleted successfully
+        401:
+          description: Unauthorized
+        403:
+          description: Forbidden
+        404:
+          description: Job not found
+
+components:
+  schemas:
+    UserResponse:
+      type: object
+      properties:
+        _id:
+          type: string
+        username:
+          type: string
+        email:
+          type: string
+        avatar:
+          type: string
+        role:
+          type: string
+          enum: [user, recruiter, admin]
+        createdAt:
+          type: string
+          format: date-time
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+          description: JWT access token
+        user:
+          $ref: '#/components/schemas/UserResponse'
+
+    JobInput:
+      type: object
+      required:
+        - title
+        - company
+        - location
+      properties:
+        title:
+          type: string
+          example: Senior Developer
+        company:
+          type: string
+          example: Tech Corp
+        location:
+          type: string
+          example: Remote
+        description:
+          type: string
+          example: We are looking for an experienced developer...
+        salary:
+          type: number
+          example: 90000
+        type:
+          type: string
+          enum: [full-time, part-time, contract]
+          example: full-time
+        skills:
+          type: array
+          items:
+            type: string
+          example: ["JavaScript", "Node.js", "React"]
+
+    JobResponse:
+      allOf:
+        - $ref: '#/components/schemas/JobInput'
+        - type: object
+          properties:
+            _id:
+              type: string
+            postedBy:
+              $ref: '#/components/schemas/UserResponse'
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
